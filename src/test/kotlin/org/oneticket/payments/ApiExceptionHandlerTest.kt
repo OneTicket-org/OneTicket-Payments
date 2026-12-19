@@ -1,7 +1,10 @@
 package org.oneticket.payments
 
+import org.oneticket.payments.errors.ApiExceptionHandler
+
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.web.bind.MissingServletRequestParameterException
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -1,4 +1,4 @@
-package org.oneticket.payments
+package org.oneticket.payments.errors
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.servlet.http.HttpServletRequest
@@ -17,10 +17,10 @@ import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-data class FieldError (val field: String, val code: String, val detail: String)
+data class FieldError(val field: String, val code: String, val detail: String)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-data class Problem (
+data class Problem(
     val type: String,
     val title: String,
     val status: Int,

@@ -1,7 +1,16 @@
-package org.oneticket.payments
+package org.oneticket.payments.service
 
-import org.springframework.dao.DuplicateKeyException
+import org.oneticket.payments.domain.Money
+import org.oneticket.payments.domain.Payment
+import org.oneticket.payments.domain.PaymentIdGenerator
+import org.oneticket.payments.domain.PaymentStatus
+import org.oneticket.payments.errors.OrderAlreadyHasPaymentException
+import org.oneticket.payments.errors.PaymentNotFoundException
+
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
 import java.time.Clock
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -30,7 +39,7 @@ class PaymentService(
         )
         try {
             repository.save(payment)
-        } catch (e: DuplicateKeyException) {
+        } catch (e: DataIntegrityViolationException) {
             // The check above is check-then-act: the UNIQUE constraint on order_id decides the race.
             val existing = repository.findByOrderId(orderId) ?: throw e
             throw OrderAlreadyHasPaymentException(orderId, existing.id)
@@ -38,6 +47,7 @@ class PaymentService(
         return payment
     }
 
+    @Transactional(readOnly = true)
     fun getPayment(id: String): Payment =
         repository.findById(id) ?: throw PaymentNotFoundException(id)
 }

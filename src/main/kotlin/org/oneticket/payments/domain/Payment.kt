@@ -1,4 +1,4 @@
-package org.oneticket.payments
+package org.oneticket.payments.domain
 
 import java.math.BigDecimal
 import java.time.Instant
@@ -19,7 +19,7 @@ data class Money(
     val currency: Currency
 )
 
-data class Payment (
+data class Payment(
     val id: String,
     val orderId: Long,
     val customerId: UUID,

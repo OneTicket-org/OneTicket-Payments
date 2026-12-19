@@ -1,4 +1,4 @@
-package org.oneticket.payments
+package org.oneticket.payments.config
 
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -8,6 +8,7 @@ import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+
 import java.util.UUID
 
 private const val REQUEST_ID_HEADER = "X-Request-Id"
