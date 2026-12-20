@@ -1,7 +1,7 @@
 package org.oneticket.payments
 
-import org.oneticket.payments.api.CreatePaymentRequest
-import org.oneticket.payments.api.MoneyDto
+import org.oneticket.payments.dto.CreatePaymentRequest
+import org.oneticket.payments.dto.MoneyDto
 import org.oneticket.payments.api.matchesIfNoneMatch
 import org.oneticket.payments.api.requirePaymentId
 import org.oneticket.payments.api.validate

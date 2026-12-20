@@ -1,5 +1,7 @@
 package org.oneticket.payments.api
 
+import org.oneticket.payments.dto.CreatePaymentRequest
+import org.oneticket.payments.dto.MoneyDto
 import org.oneticket.payments.domain.Money
 import org.oneticket.payments.errors.FieldError
 import org.oneticket.payments.errors.MalformedPaymentIdException
@@ -24,7 +26,7 @@ fun validate(req: CreatePaymentRequest): ValidatedPayment {
     else if (orderId < 1) errors += FieldError("orderId", "OUT_OF_RANGE", "Must be at least 1.")
 
     val customerId = validateCustomerId(req.customerId, errors)
-    val amount = validateMoney(req.amount, errors)
+    val amount = validateMoney(req.money, errors)
 
     if (errors.isNotEmpty() || orderId == null || customerId == null || amount == null)
         throw ValidationFailedException(errors)

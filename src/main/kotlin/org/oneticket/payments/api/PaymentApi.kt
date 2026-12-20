@@ -1,5 +1,7 @@
 package org.oneticket.payments.api
 
+import org.oneticket.payments.dto.CreatePaymentRequest
+import org.oneticket.payments.dto.PaymentResponse
 import org.oneticket.payments.service.PaymentService
 
 import org.springframework.http.CacheControl
@@ -22,11 +24,11 @@ class PaymentsController(private val service: PaymentService) {
 
     @PostMapping
     fun createPayment(@RequestBody request: CreatePaymentRequest): ResponseEntity<PaymentResponse> {
-        val v = validate(request)
+        val validatedPayment = validate(request)
         val payment = service.createPayment(
-            orderId = v.orderId,
-            customerId = v.customerId,
-            amount = v.amount
+            orderId = validatedPayment.orderId,
+            customerId = validatedPayment.customerId,
+            amount = validatedPayment.amount
         )
 
         return ResponseEntity.created(URI.create("/api/v1/payments/${payment.id}"))
