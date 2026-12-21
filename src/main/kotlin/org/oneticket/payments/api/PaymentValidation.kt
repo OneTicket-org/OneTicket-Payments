@@ -1,4 +1,11 @@
-package org.oneticket.payments
+package org.oneticket.payments.api
+
+import org.oneticket.payments.dto.CreatePaymentRequest
+import org.oneticket.payments.dto.MoneyDto
+import org.oneticket.payments.domain.Money
+import org.oneticket.payments.errors.FieldError
+import org.oneticket.payments.errors.MalformedPaymentIdException
+import org.oneticket.payments.errors.ValidationFailedException
 
 import java.math.BigDecimal
 import java.util.Currency
@@ -9,9 +16,9 @@ private val CURRENCY_RE = Regex("^[A-Z]{3}$")
 private val UUID_RE = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 private val PAYMENT_ID_RE = Regex("^pay_[0-9A-Z]{10,26}$")
 
-class ValidPayment(val orderId: Long, val customerId: UUID, val amount: Money)
+class ValidatedPayment(val orderId: Long, val customerId: UUID, val amount: Money)
 
-fun validate(req: FromPayment): ValidPayment {
+fun validate(req: CreatePaymentRequest): ValidatedPayment {
     val errors = mutableListOf<FieldError>()
 
     val orderId = req.orderId
@@ -19,11 +26,11 @@ fun validate(req: FromPayment): ValidPayment {
     else if (orderId < 1) errors += FieldError("orderId", "OUT_OF_RANGE", "Must be at least 1.")
 
     val customerId = validateCustomerId(req.customerId, errors)
-    val amount = validateMoney(req.amount, errors)
+    val amount = validateMoney(req.money, errors)
 
     if (errors.isNotEmpty() || orderId == null || customerId == null || amount == null)
         throw ValidationFailedException(errors)
-    return ValidPayment(orderId, customerId, amount)
+    return ValidatedPayment(orderId, customerId, amount)
 }
 
 private fun validateCustomerId(raw: String?, errors: MutableList<FieldError>): UUID? {
@@ -38,7 +45,7 @@ private fun validateCustomerId(raw: String?, errors: MutableList<FieldError>): U
     return UUID.fromString(raw)
 }
 
-private fun validateMoney(money: AmountStruct?, errors: MutableList<FieldError>): Money? {
+private fun validateMoney(money: MoneyDto?, errors: MutableList<FieldError>): Money? {
     if (money == null) {
         errors += FieldError("amount", "REQUIRED", "Required.")
         return null

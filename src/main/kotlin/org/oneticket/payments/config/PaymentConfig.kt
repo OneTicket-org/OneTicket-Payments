@@ -1,8 +1,11 @@
-package org.oneticket.payments
+package org.oneticket.payments.config
+
+import org.oneticket.payments.domain.PaymentIdGenerator
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.stereotype.Component
+
 import java.time.Clock
 import java.util.UUID
 

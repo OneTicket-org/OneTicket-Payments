@@ -1,5 +1,14 @@
 package org.oneticket.payments
 
+import org.oneticket.payments.dto.CreatePaymentRequest
+import org.oneticket.payments.dto.MoneyDto
+import org.oneticket.payments.api.matchesIfNoneMatch
+import org.oneticket.payments.api.requirePaymentId
+import org.oneticket.payments.api.validate
+import org.oneticket.payments.errors.FieldError
+import org.oneticket.payments.errors.MalformedPaymentIdException
+import org.oneticket.payments.errors.ValidationFailedException
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -13,9 +22,9 @@ class ValidationTest {
         customerId: String? = customer,
         amount: String? = "90.20",
         currency: String? = "EUR"
-    ) = FromPayment(orderId, customerId, AmountStruct(amount, currency))
+    ) = CreatePaymentRequest(orderId, customerId, MoneyDto(amount, currency))
 
-    private fun errorsOf(req: FromPayment): List<FieldError> =
+    private fun errorsOf(req: CreatePaymentRequest): List<FieldError> =
         assertFailsWith<ValidationFailedException> { validate(req) }.errors
 
     @Test
@@ -56,7 +65,7 @@ class ValidationTest {
 
     @Test
     fun `missing fields are all reported at once`() {
-        val fields = errorsOf(FromPayment(null, null, null)).map { it.field }
+        val fields = errorsOf(CreatePaymentRequest(null, null, null)).map { it.field }
         assertEquals(listOf("orderId", "customerId", "amount"), fields)
     }
 
