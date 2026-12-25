@@ -30,7 +30,18 @@ import kotlin.test.assertTrue
 
 class FakeOutboxRepository : OutboxRepository {
     val events = mutableListOf<OutboxEvent>()
-    override fun add(event: OutboxEvent) { events += event }
+    val published = mutableSetOf<UUID>()
+
+    override fun add(event: OutboxEvent) {
+        events += event
+    }
+
+    override fun lockUnpublished(limit: Int): List<OutboxEvent> =
+        events.filter { it.id !in published }.take(limit)
+
+    override fun markPublished(id: UUID, at: Instant) {
+        published += id
+    }
 }
 
 class FakePaymentRepository : PaymentRepository {
