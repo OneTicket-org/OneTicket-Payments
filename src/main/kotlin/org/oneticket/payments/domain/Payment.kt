@@ -29,7 +29,16 @@ data class Payment(
     val version: Long,
     val createdAt: Instant,
     val completedAt: Instant?
-)
+) {
+    /** A payment leaves PENDING exactly once: any other transition is illegal. */
+    fun complete(outcome: PaymentStatus, at: Instant): Payment {
+        require(outcome in setOf(PaymentStatus.SUCCEEDED, PaymentStatus.DECLINED, PaymentStatus.TIMED_OUT)) {
+            "Not a final outcome: $outcome"
+        }
+        check(status == PaymentStatus.PENDING) { "Payment $id is $status, not PENDING" }
+        return copy(status = outcome, completedAt = at)
+    }
+}
 
 /** Port producing payment identifiers, so that services never generate ids themselves ([SVC-15]). */
 fun interface PaymentIdGenerator {
