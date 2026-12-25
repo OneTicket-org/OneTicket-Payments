@@ -2,12 +2,16 @@ package org.oneticket.payments
 
 import org.oneticket.payments.config.UuidPaymentIdGenerator
 import org.oneticket.payments.domain.Money
+import org.oneticket.payments.domain.OutboxEvent
 import org.oneticket.payments.domain.Payment
 import org.oneticket.payments.domain.PaymentIdGenerator
 import org.oneticket.payments.domain.PaymentStatus
 import org.oneticket.payments.errors.OrderAlreadyHasPaymentException
 import org.oneticket.payments.errors.PaymentNotFoundException
+import org.oneticket.payments.service.OutboxRepository
 import org.oneticket.payments.service.PaymentRepository
+import org.oneticket.payments.service.PaymentEventFactory
+import tools.jackson.databind.json.JsonMapper
 import org.oneticket.payments.service.PaymentService
 
 import org.springframework.dao.DuplicateKeyException
@@ -23,6 +27,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+class FakeOutboxRepository : OutboxRepository {
+    val events = mutableListOf<OutboxEvent>()
+    override fun add(event: OutboxEvent) { events += event }
+}
 
 class FakePaymentRepository : PaymentRepository {
     private val byId = mutableMapOf<String, Payment>()
@@ -62,7 +71,7 @@ class PaymentServiceTest {
     private val ids = PaymentIdGenerator { "pay_TEST" + (++counter).toString().padStart(8, '0') }
     private val customer = UUID.fromString("b3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d")
     private val eur = Currency.getInstance("EUR")
-    private val service = PaymentService(FakePaymentRepository(), clock, ids)
+    private val service = PaymentService(FakePaymentRepository(), FakeOutboxRepository(), PaymentEventFactory(JsonMapper.builder().build()), clock, ids)
 
     private fun money(amount: String = "90.20") = Money(BigDecimal(amount), eur)
 
@@ -92,8 +101,14 @@ class PaymentServiceTest {
 
     @Test
     fun `a lost race on the unique constraint is reported as the same conflict`() {
-        val winner = PaymentService(FakePaymentRepository(), clock, ids).createPayment(7, customer, money())
-        val racing = PaymentService(RacingPaymentRepository(winner), clock, ids)
+        val winner = PaymentService(FakePaymentRepository(), FakeOutboxRepository(), PaymentEventFactory(JsonMapper.builder().build()), clock, ids).createPayment(7, customer, money())
+        val racing = PaymentService(
+            RacingPaymentRepository(winner),
+            FakeOutboxRepository(),
+            PaymentEventFactory(JsonMapper.builder().build()),
+            clock,
+            ids
+        )
         val e = assertFailsWith<OrderAlreadyHasPaymentException> { racing.createPayment(7, customer, money()) }
         assertEquals("ORDER_ALREADY_HAS_PAYMENT", e.code)
     }
@@ -107,5 +122,20 @@ class PaymentServiceTest {
     fun `generated ids match the contract pattern`() {
         val id = UuidPaymentIdGenerator().next()
         assertTrue(id.matches(Regex("^pay_[0-9A-Z]{10,26}$")), id)
+    }
+
+    @Test
+    fun `completing a payment writes the message in the outbox`() {
+        val repo = FakePaymentRepository()
+        val outbox = FakeOutboxRepository()
+        val svc = PaymentService(repo, outbox, PaymentEventFactory(JsonMapper.builder().build()), clock, ids)
+        val created = svc.createPayment(10, customer, money())
+
+        val done = svc.completePayment(created.id, PaymentStatus.SUCCEEDED, "corr-1")
+
+        assertEquals(PaymentStatus.SUCCEEDED, repo.findById(created.id)!!.status)
+        assertEquals(1, outbox.events.size)
+        assertEquals("payment.succeeded", outbox.events.single().type)
+        assertEquals(done.completedAt, outbox.events.single().createdAt)
     }
 }

@@ -18,6 +18,8 @@ import java.util.UUID
 @Service
 class PaymentService(
     private val repository: PaymentRepository,
+    private val outbox: OutboxRepository,
+    private val events: PaymentEventFactory,
     private val clock: Clock,
     private val ids: PaymentIdGenerator
 ) {
@@ -52,10 +54,11 @@ class PaymentService(
         repository.findById(id) ?: throw PaymentNotFoundException(id)
 
     @Transactional
-    fun completePayment(id: String, outcome: PaymentStatus): Payment {
+    fun completePayment(id: String, outcome: PaymentStatus, correlationId: String): Payment {
         val payment = repository.findById(id) ?: throw PaymentNotFoundException(id)
         val done = payment.complete(outcome, clock.instant().truncatedTo(ChronoUnit.MICROS))
         repository.update(done)
+        outbox.add(events.paymentCompleted(done, correlationId))
         return done
     }
 }
