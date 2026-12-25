@@ -51,7 +51,7 @@ class SwitchableOutboxConfig {
 }
 
 @Testcontainers
-@SpringBootTest(properties = ["SPRING_DATASOURCE_PASSWORD=test"])
+@SpringBootTest(properties = ["SPRING_DATASOURCE_PASSWORD=test", "outbox.relay.enabled=false"])
 @Import(SwitchableOutboxConfig::class)
 class PaymentOutboxTest {
 

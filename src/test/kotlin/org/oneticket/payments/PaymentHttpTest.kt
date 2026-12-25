@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 @Testcontainers
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["SPRING_DATASOURCE_PASSWORD=test"]
+    properties = ["SPRING_DATASOURCE_PASSWORD=test", "outbox.relay.enabled=false"]
 )
 class PaymentsHttpTest {
 
