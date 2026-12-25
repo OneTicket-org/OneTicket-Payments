@@ -33,6 +33,8 @@ class FakePaymentRepository : PaymentRepository {
     }
     override fun findById(id: String) = byId[id]
     override fun findByOrderId(orderId: Long) = byId.values.firstOrNull { it.orderId == orderId }
+    override fun update(payment: Payment) { byId[payment.id] = payment }
+
 }
 
 /** Loses the race on purpose: the pre-check sees nothing, the insert hits the UNIQUE constraint. */
@@ -49,6 +51,8 @@ class RacingPaymentRepository(private val winner: Payment) : PaymentRepository {
         }
         return winner
     }
+
+    override fun update(payment: Payment) {}
 }
 
 class PaymentServiceTest {

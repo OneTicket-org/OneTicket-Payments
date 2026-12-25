@@ -7,4 +7,6 @@ interface PaymentRepository {
     fun save(payment: Payment)
     fun findById(id: String): Payment?
     fun findByOrderId(orderId: Long): Payment?
+    /** Persists the status change of an existing payment. */
+    fun update(payment: Payment)
 }

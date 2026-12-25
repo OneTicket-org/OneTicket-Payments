@@ -50,4 +50,12 @@ class PaymentService(
     @Transactional(readOnly = true)
     fun getPayment(id: String): Payment =
         repository.findById(id) ?: throw PaymentNotFoundException(id)
+
+    @Transactional
+    fun completePayment(id: String, outcome: PaymentStatus): Payment {
+        val payment = repository.findById(id) ?: throw PaymentNotFoundException(id)
+        val done = payment.complete(outcome, clock.instant().truncatedTo(ChronoUnit.MICROS))
+        repository.update(done)
+        return done
+    }
 }
